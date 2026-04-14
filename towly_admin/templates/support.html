@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block page_title %}Support Tickets{% endblock %}
+
+{% block content %}
+<div class="filters">
+    <a href="{{ url_for('support', status='all') }}" class="filter-btn {% if status_filter == 'all' %}active{% endif %}">
+        All Tickets
+    </a>
+    <a href="{{ url_for('support', status='open') }}" class="filter-btn {% if status_filter == 'open' %}active{% endif %}">
+        Open
+    </a>
+    <a href="{{ url_for('support', status='in_progress') }}" class="filter-btn {% if status_filter == 'in_progress' %}active{% endif %}">
+        In Progress
+    </a>
+    <a href="{{ url_for('support', status='resolved') }}" class="filter-btn {% if status_filter == 'resolved' %}active{% endif %}">
+        Resolved
+    </a>
+</div>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Subject</th>
+                <th>Customer</th>
+                <th>Driver</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ticket in tickets %}
+            <tr>
+                <td>#{{ ticket.id }}</td>
+                <td>
+                    <div style="font-weight: 600;">{{ ticket.subject }}</div>
+                    <div style="font-size: 12px; color: var(--text-muted);">{{ ticket.description[:50] }}...</div>
+                </td>
+                <td>
+                    {% if ticket.customer_id %}
+                        <a href="{{ url_for('customer_detail', customer_id=ticket.customer_id) }}" style="color: var(--neon-blue);">
+                            Customer #{{ ticket.customer_id }}
+                        </a>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>
+                    {% if ticket.driver_id %}
+                        <a href="{{ url_for('driver_detail', driver_id=ticket.driver_id) }}" style="color: var(--neon-blue);">
+                            Driver #{{ ticket.driver_id }}
+                        </a>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="badge badge-{% if ticket.priority == 'urgent' %}danger{% elif ticket.priority == 'high' %}warning{% else %}info{% endif %}">
+                        {{ ticket.priority }}
+                    </span>
+                </td>
+                <td>
+                    <span class="badge badge-{% if ticket.status == 'resolved' %}success{% elif ticket.status == 'in_progress' %}warning{% else %}info{% endif %}">
+                        {{ ticket.status }}
+                    </span>
+                </td>
+                <td>{{ ticket.created_at.strftime('%b %d, %Y') }}</td>
+                <td>
+                    {% if ticket.status != 'resolved' %}
+                    <form method="POST" action="{{ url_for('resolve_ticket', ticket_id=ticket.id) }}" style="display: inline;">
+                        <button type="submit" class="btn btn-success btn-sm">Resolve</button>
+                    </form>
+                    {% else %}
+                    <span style="color: var(--success);">✓ Resolved</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

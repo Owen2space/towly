@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block page_title %}Trips{% endblock %}
+
+{% block content %}
+<div class="filters">
+    <a href="{{ url_for('trips', status='all') }}" class="filter-btn {% if status_filter == 'all' %}active{% endif %}">
+        All Trips
+    </a>
+    <a href="{{ url_for('trips', status='completed') }}" class="filter-btn {% if status_filter == 'completed' %}active{% endif %}">
+        Completed
+    </a>
+    <a href="{{ url_for('trips', status='searching') }}" class="filter-btn {% if status_filter == 'searching' %}active{% endif %}">
+        Searching
+    </a>
+    <a href="{{ url_for('trips', status='assigned') }}" class="filter-btn {% if status_filter == 'assigned' %}active{% endif %}">
+        Assigned
+    </a>
+    <a href="{{ url_for('trips', status='cancelled') }}" class="filter-btn {% if status_filter == 'cancelled' %}active{% endif %}">
+        Cancelled
+    </a>
+</div>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Customer</th>
+                <th>Driver</th>
+                <th>Route</th>
+                <th>Distance</th>
+                <th>Fare</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for trip in trips %}
+            <tr>
+                <td>#{{ trip.id }}</td>
+                <td>{{ trip.customer.name }}</td>
+                <td>{{ trip.driver.name if trip.driver else '-' }}</td>
+                <td style="font-size: 13px;">
+                    {{ trip.pickup_address[:20] }}...<br>
+                    → {{ trip.destination_address[:20] }}...
+                </td>
+                <td>{{ "%.1f"|format(trip.distance_km) }} km</td>
+                <td>KES {{ "{:,.0f}".format(trip.fare) }}</td>
+                <td>
+                    <span class="badge badge-info">{{ trip.payment_method or '-' }}</span>
+                </td>
+                <td>
+                    <span class="badge badge-{% if trip.status == 'completed' %}success{% elif trip.status == 'cancelled' %}danger{% else %}info{% endif %}">
+                        {{ trip.status }}
+                    </span>
+                </td>
+                <td>{{ trip.created_at.strftime('%b %d, %H:%M') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block page_title %}Customers{% endblock %}
+
+{% block content %}
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Total Trips</th>
+                <th>Total Spent</th>
+                <th>Joined</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for customer in customers %}
+            <tr>
+                <td>#{{ customer.id }}</td>
+                <td>
+                    <div style="font-weight: 600;">{{ customer.name }}</div>
+                </td>
+                <td>{{ customer.phone }}</td>
+                <td>{{ customer.email or '-' }}</td>
+                <td>{{ customer.total_trips }}</td>
+                <td>KES {{ "{:,.0f}".format(customer.total_spent) }}</td>
+                <td>{{ customer.created_at.strftime('%b %d, %Y') }}</td>
+                <td>
+                    <a href="{{ url_for('customer_detail', customer_id=customer.id) }}" class="btn btn-primary btn-sm">View</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

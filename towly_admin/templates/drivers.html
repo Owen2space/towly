@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block page_title %}Drivers{% endblock %}
+
+{% block content %}
+<div class="filters">
+    <a href="{{ url_for('drivers', status='all') }}" class="filter-btn {% if status_filter == 'all' %}active{% endif %}">
+        All Drivers
+    </a>
+    <a href="{{ url_for('drivers', status='verified') }}" class="filter-btn {% if status_filter == 'verified' %}active{% endif %}">
+        Verified
+    </a>
+    <a href="{{ url_for('drivers', status='pending') }}" class="filter-btn {% if status_filter == 'pending' %}active{% endif %}">
+        Pending
+    </a>
+    <a href="{{ url_for('drivers', status='suspended') }}" class="filter-btn {% if status_filter == 'suspended' %}active{% endif %}">
+        Suspended
+    </a>
+</div>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Vehicle</th>
+                <th>Rating</th>
+                <th>Trips</th>
+                <th>Status</th>
+                <th>Online</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for driver in drivers %}
+            <tr>
+                <td>#{{ driver.id }}</td>
+                <td>
+                    <div style="font-weight: 600;">{{ driver.name }}</div>
+                    <div style="font-size: 12px; color: var(--text-muted);">{{ driver.email or '-' }}</div>
+                </td>
+                <td>{{ driver.phone }}</td>
+                <td>
+                    <div>{{ driver.vehicle_plate }}</div>
+                    <div style="font-size: 12px; color: var(--text-muted);">{{ driver.vehicle_type }}</div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 4px;">
+                        <span style="color: #FFAB00;">★</span>
+                        {{ "%.1f"|format(driver.rating) }}
+                    </div>
+                </td>
+                <td>{{ driver.total_trips }}</td>
+                <td>
+                    <span class="badge badge-{% if driver.status == 'verified' %}success{% elif driver.status == 'pending' %}warning{% else %}danger{% endif %}">
+                        {{ driver.status }}
+                    </span>
+                </td>
+                <td>
+                    <span style="color: {% if driver.is_online %}var(--success){% else %}var(--text-muted){% endif %};">
+                        {{ '●' if driver.is_online else '○' }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{{ url_for('driver_detail', driver_id=driver.id) }}" class="btn btn-primary btn-sm">View</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

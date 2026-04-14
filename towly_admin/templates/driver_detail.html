@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block page_title %}Driver: {{ driver.name }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+    <a href="{{ url_for('drivers') }}" style="color: var(--neon-blue); text-decoration: none;">← Back to Drivers</a>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 24px; margin-bottom: 32px;">
+    <!-- Driver Info Card -->
+    <div class="glass-card">
+        <div style="text-align: center; margin-bottom: 24px;">
+            <div style="
+                width: 100px;
+                height: 100px;
+                background: rgba(0, 212, 255, 0.15);
+                border-radius: 50%;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 40px;
+                font-weight: 700;
+                color: var(--neon-blue);
+                margin-bottom: 16px;
+            ">
+                {{ driver.name[0] }}
+            </div>
+            <h2 style="margin-bottom: 8px;">{{ driver.name }}</h2>
+            <span class="badge badge-{% if driver.status == 'verified' %}success{% elif driver.status == 'pending' %}warning{% else %}danger{% endif %}">
+                {{ driver.status }}
+            </span>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">Phone</div>
+            <div>{{ driver.phone }}</div>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">Email</div>
+            <div>{{ driver.email or '-' }}</div>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">ID Number</div>
+            <div>{{ driver.id_number or '-' }}</div>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">License Number</div>
+            <div>{{ driver.license_number or '-' }}</div>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">Member Since</div>
+            <div>{{ driver.created_at.strftime('%B %d, %Y') }}</div>
+        </div>
+
+        {% if driver.status == 'pending' %}
+        <form method="POST" action="{{ url_for('verify_driver', driver_id=driver.id) }}" style="margin-top: 24px;">
+            <button type="submit" class="btn btn-success" style="width: 100%;">✓ Verify Driver</button>
+        </form>
+        {% elif driver.status == 'verified' %}
+        <form method="POST" action="{{ url_for('suspend_driver', driver_id=driver.id) }}" style="margin-top: 24px;">
+            <button type="submit" class="btn btn-danger" style="width: 100%;">⊗ Suspend Driver</button>
+        </form>
+        {% endif %}
+    </div>
+
+    <!-- Stats & Vehicle Info -->
+    <div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;">
+            <div class="glass-card" style="text-align: center;">
+                <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">Rating</div>
+                <div style="font-size: 28px; font-weight: 700; color: var(--warning);">
+                    {{ "%.1f"|format(driver.rating) }} ★
+                </div>
+            </div>
+            <div class="glass-card" style="text-align: center;">
+                <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">Total Trips</div>
+                <div style="font-size: 28px; font-weight: 700; color: var(--neon-blue);">
+                    {{ driver.total_trips }}
+                </div>
+            </div>
+            <div class="glass-card" style="text-align: center;">
+                <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">Status</div>
+                <div style="font-size: 20px; font-weight: 700; color: {% if driver.is_online %}var(--success){% else %}var(--text-muted){% endif %};">
+                    {{ 'Online' if driver.is_online else 'Offline' }}
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h3 style="margin-bottom: 16px;">Vehicle Information</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div>
+                    <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">Type</div>
+                    <div>{{ driver.vehicle_type }}</div>
+                </div>
+                <div>
+                    <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">Plate Number</div>
+                    <div>{{ driver.vehicle_plate }}</div>
+                </div>
+                <div>
+                    <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">Model</div>
+                    <div>{{ driver.vehicle_model }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Trip History -->
+<div class="glass-card">
+    <h3 style="margin-bottom: 20px;">Trip History</h3>
+    {% if trips %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Customer</th>
+                    <th>Route</th>
+                    <th>Distance</th>
+                    <th>Fare</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trip in trips %}
+                <tr>
+                    <td>#{{ trip.id }}</td>
+                    <td>{{ trip.customer.name }}</td>
+                    <td style="font-size: 13px;">{{ trip.pickup_address[:25] }}... → {{ trip.destination_address[:25] }}...</td>
+                    <td>{{ "%.1f"|format(trip.distance_km) }} km</td>
+                    <td>KES {{ "{:,.0f}".format(trip.fare) }}</td>
+                    <td>
+                        <span class="badge badge-{% if trip.status == 'completed' %}success{% elif trip.status == 'cancelled' %}danger{% else %}info{% endif %}">
+                            {{ trip.status }}
+                        </span>
+                    </td>
+                    <td>{{ trip.created_at.strftime('%b %d, %Y') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+        No trips yet
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

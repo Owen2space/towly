@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <div class="stat-card" style="--accent-color: #00D4FF;">
+        <div class="stat-icon">👨‍✈️</div>
+        <div class="stat-label">Total Drivers</div>
+        <div class="stat-value">{{ total_drivers }}</div>
+        <div style="margin-top: 8px; font-size: 13px; color: var(--text-secondary);">
+            {{ verified_drivers }} verified · {{ online_drivers }} online
+        </div>
+    </div>
+
+    <div class="stat-card" style="--accent-color: #00FF88;">
+        <div class="stat-icon">👥</div>
+        <div class="stat-label">Total Customers</div>
+        <div class="stat-value">{{ total_customers }}</div>
+    </div>
+
+    <div class="stat-card" style="--accent-color: #7B61FF;">
+        <div class="stat-icon">🚗</div>
+        <div class="stat-label">Total Trips</div>
+        <div class="stat-value">{{ total_trips }}</div>
+        <div style="margin-top: 8px; font-size: 13px; color: var(--text-secondary);">
+            {{ active_trips }} active · {{ completed_trips }} completed
+        </div>
+    </div>
+
+    <div class="stat-card" style="--accent-color: #FFAB00;">
+        <div class="stat-icon">💰</div>
+        <div class="stat-label">Total Revenue</div>
+        <div class="stat-value">KES {{ "{:,.0f}".format(total_revenue) }}</div>
+    </div>
+</div>
+
+<!-- Weekly Revenue Chart -->
+<div class="glass-card" style="margin-bottom: 32px;">
+    <h3 style="margin-bottom: 20px;">Weekly Revenue</h3>
+    <div style="display: flex; align-items: flex-end; gap: 12px; height: 200px;">
+        {% set max_revenue = weekly_revenue|map(attribute='revenue')|max %}
+        {% for day in weekly_revenue %}
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px;">
+            <div style="font-size: 12px; color: var(--text-muted);">
+                KES {{ "{:,.0f}".format(day.revenue) }}
+            </div>
+            <div style="
+                width: 100%;
+                height: {{ (day.revenue / max_revenue * 160) if max_revenue > 0 else 0 }}px;
+                background: linear-gradient(to top, #00D4FF, rgba(0, 212, 255, 0.5));
+                border-radius: 8px;
+                transition: all 0.3s;
+            "></div>
+            <div style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">
+                {{ day.day }}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+    <!-- Pending Driver Verifications -->
+    <div class="glass-card">
+        <h3 style="margin-bottom: 20px;">Pending Verifications</h3>
+        {% if pending_verifications %}
+            {% for driver in pending_verifications %}
+            <div style="padding: 12px; border-bottom: 1px solid var(--dark-border); display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <div style="font-weight: 600;">{{ driver.name }}</div>
+                    <div style="font-size: 12px; color: var(--text-muted);">{{ driver.vehicle_type }}</div>
+                </div>
+                <a href="{{ url_for('driver_detail', driver_id=driver.id) }}" class="btn btn-primary btn-sm">Review</a>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                No pending verifications
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Open Support Tickets -->
+    <div class="glass-card">
+        <h3 style="margin-bottom: 20px;">Open Support Tickets</h3>
+        {% if open_tickets %}
+            {% for ticket in open_tickets %}
+            <div style="padding: 12px; border-bottom: 1px solid var(--dark-border);">
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px;">
+                    <div style="font-weight: 600;">{{ ticket.subject }}</div>
+                    <span class="badge badge-{% if ticket.priority == 'urgent' %}danger{% elif ticket.priority == 'high' %}warning{% else %}info{% endif %}">
+                        {{ ticket.priority }}
+                    </span>
+                </div>
+                <div style="font-size: 12px; color: var(--text-muted);">
+                    {{ ticket.created_at.strftime('%b %d, %Y') }}
+                </div>
+            </div>
+            {% endfor %}
+            <div style="text-align: center; margin-top: 16px;">
+                <a href="{{ url_for('support') }}" class="btn btn-primary btn-sm">View All</a>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                No open tickets
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Recent Trips -->
+<div class="glass-card" style="margin-top: 32px;">
+    <h3 style="margin-bottom: 20px;">Recent Trips</h3>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Customer</th>
+                    <th>Driver</th>
+                    <th>Route</th>
+                    <th>Fare</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trip in recent_trips %}
+                <tr>
+                    <td>#{{ trip.id }}</td>
+                    <td>{{ trip.customer.name }}</td>
+                    <td>{{ trip.driver.name if trip.driver else '-' }}</td>
+                    <td style="font-size: 13px;">{{ trip.pickup_address[:20] }}... → {{ trip.destination_address[:20] }}...</td>
+                    <td>KES {{ "{:,.0f}".format(trip.fare) }}</td>
+                    <td>
+                        <span class="badge badge-{% if trip.status == 'completed' %}success{% elif trip.status == 'cancelled' %}danger{% else %}info{% endif %}">
+                            {{ trip.status }}
+                        </span>
+                    </td>
+                    <td>{{ trip.created_at.strftime('%b %d, %H:%M') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-refresh stats every 30 seconds
+    setInterval(async () => {
+        try {
+            const response = await fetch('/api/stats');
+            const data = await response.json();
+            console.log('Stats updated:', data);
+        } catch (error) {
+            console.error('Failed to fetch stats:', error);
+        }
+    }, 30000);
+</script>
+{% endblock %}

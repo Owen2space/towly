@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block page_title %}Customer: {{ customer.name }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+    <a href="{{ url_for('customers') }}" style="color: var(--neon-blue); text-decoration: none;">← Back to Customers</a>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 24px; margin-bottom: 32px;">
+    <!-- Customer Info Card -->
+    <div class="glass-card">
+        <div style="text-align: center; margin-bottom: 24px;">
+            <div style="
+                width: 100px;
+                height: 100px;
+                background: rgba(0, 255, 136, 0.15);
+                border-radius: 50%;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 40px;
+                font-weight: 700;
+                color: var(--neon-green);
+                margin-bottom: 16px;
+            ">
+                {{ customer.name[0] }}
+            </div>
+            <h2 style="margin-bottom: 8px;">{{ customer.name }}</h2>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">Phone</div>
+            <div>{{ customer.phone }}</div>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">Email</div>
+            <div>{{ customer.email or '-' }}</div>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">Member Since</div>
+            <div>{{ customer.created_at.strftime('%B %d, %Y') }}</div>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div>
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">
+            <div class="glass-card" style="text-align: center;">
+                <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">Total Trips</div>
+                <div style="font-size: 32px; font-weight: 700; color: var(--neon-blue);">
+                    {{ customer.total_trips }}
+                </div>
+            </div>
+            <div class="glass-card" style="text-align: center;">
+                <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">Total Spent</div>
+                <div style="font-size: 24px; font-weight: 700; color: var(--neon-green);">
+                    KES {{ "{:,.0f}".format(customer.total_spent) }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Trip History -->
+<div class="glass-card">
+    <h3 style="margin-bottom: 20px;">Trip History</h3>
+    {% if trips %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Driver</th>
+                    <th>Route</th>
+                    <th>Distance</th>
+                    <th>Fare</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trip in trips %}
+                <tr>
+                    <td>#{{ trip.id }}</td>
+                    <td>{{ trip.driver.name if trip.driver else '-' }}</td>
+                    <td style="font-size: 13px;">{{ trip.pickup_address[:25] }}... → {{ trip.destination_address[:25] }}...</td>
+                    <td>{{ "%.1f"|format(trip.distance_km) }} km</td>
+                    <td>KES {{ "{:,.0f}".format(trip.fare) }}</td>
+                    <td>
+                        <span class="badge badge-{% if trip.status == 'completed' %}success{% elif trip.status == 'cancelled' %}danger{% else %}info{% endif %}">
+                            {{ trip.status }}
+                        </span>
+                    </td>
+                    <td>{{ trip.created_at.strftime('%b %d, %Y') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+        No trips yet
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
